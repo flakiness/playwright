@@ -142,7 +142,7 @@ export default class FlakinessReporter implements Reporter {
         rootSuite: suite,
         duration: 0 as FK.DurationMS,
         startTimestamp: Date.now() as FK.UnixTimestampMS,
-        flakinessProject: this._options.flakinessProject,
+        flakinessProject: this._options.flakinessProject || process.env.FLAKINESS_PROJECT,
         title: this._options.title ?? process.env.FLAKINESS_TITLE ?? defaultShardTitle(config),
       });
 
@@ -270,7 +270,7 @@ export default class FlakinessReporter implements Reporter {
       rootSuite: this._rootSuite,
       duration: parseDurationMS(result.duration),
       startTimestamp: +result.startTime as FK.UnixTimestampMS,
-      flakinessProject: this._options.flakinessProject,
+      flakinessProject: this._options.flakinessProject || process.env.FLAKINESS_PROJECT,
       results: this._results,
       stdio: this._stdioEntries,
       title: this._options.title ?? process.env.FLAKINESS_TITLE ?? defaultShardTitle(this._config),
