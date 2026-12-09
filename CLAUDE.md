@@ -18,6 +18,11 @@ Custom Playwright Test reporter that emits Flakiness.io reports. Single class in
 
 End-to-end, no mocks. `tests/utils.ts:generateFlakinessReport` writes a fixture project under `/tmp/flakiness-playwright/...`, `git init`s + commits it, runs the real `playwright` CLI via `execSync`, reads the resulting report. New tests in `tests/*.spec.ts` follow this pattern; use `assertCount`/`assertStatus` helpers.
 
+## CI
+
+- Tests run on **ubuntu, macos, windows** via GitHub Actions (`.github/workflows/tests.yml`). Same-repo runs upload the dogfooded report to flakiness.io via OIDC.
+- Fork PRs get neither secrets nor an OIDC token, so `tests.yml` runs [`flakiness/authenticate-fork-prs`](https://github.com/flakiness/authenticate-fork-prs) before the tests: in a fork PR it gets a short-lived upload token from flakiness.io and sets `FLAKINESS_ACCESS_TOKEN`, and in every other run it does nothing. It requires **Accept uploads from pull requests from forks** to be enabled in the flakiness.io project's Access settings.
+
 ## Releasing
 
 Tag-driven: `pnpm version <bump>` → `git push --follow-tags` → create GitHub Release → CI publishes to npm. Prereleases (`-alpha` etc.) auto-publish to `@next`. Don't `npm publish` manually.

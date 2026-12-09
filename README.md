@@ -264,6 +264,15 @@ Reports are automatically uploaded to Flakiness.io in the `onExit()` hook. Authe
 
   The `flakinessProject` option must be set, and the Flakiness.io project must be bound to the GitLab project running the pipeline.
 
+> [!TIP]
+> **Open-source projects on GitHub:** pull requests from forks get neither secrets nor an OIDC token, so none of the methods above work for them. To upload their reports too, enable **Accept uploads from pull requests from forks** in the Flakiness.io project's Access settings and add the [`flakiness/authenticate-fork-prs`](https://github.com/flakiness/authenticate-fork-prs) action before your tests. In a fork PR it sets `FLAKINESS_ACCESS_TOKEN` for the following steps, and in every other run it does nothing, so those keep using OIDC.
+>
+> ```yaml
+> - uses: flakiness/authenticate-fork-prs@v1
+>   with:
+>     flakiness-project: my-org/my-project
+> ```
+
 If no method is available the upload is skipped, and if an upload fails the report is still available locally in the output folder. Either way the test run is unaffected.
 
 ## Viewing Reports
