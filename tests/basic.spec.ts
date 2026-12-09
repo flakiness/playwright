@@ -38,3 +38,23 @@ test('should report proper top-level properties', async ({}, testInfo) => {
   // A message on how to show flakiness report should be shown
   expect(log.stdout).toContain('flakiness show');
 });
+
+test('should take the project from FLAKINESS_PROJECT', async ({}, testInfo) => {
+  const { report } = await generateFlakinessReport(testInfo, {
+    'example.spec.ts': `
+      import { test } from '@playwright/test';
+      test('should work', async () => {});
+    `,
+  }, {}, {}, { FLAKINESS_PROJECT: 'env-org/env-project' });
+  expect(report.flakinessProject).toBe('env-org/env-project');
+});
+
+test('should prefer the flakinessProject option over FLAKINESS_PROJECT', async ({}, testInfo) => {
+  const { report } = await generateFlakinessReport(testInfo, {
+    'example.spec.ts': `
+      import { test } from '@playwright/test';
+      test('should work', async () => {});
+    `,
+  }, { flakinessProject: 'option-org/option-project' }, {}, { FLAKINESS_PROJECT: 'env-org/env-project' });
+  expect(report.flakinessProject).toBe('option-org/option-project');
+});
