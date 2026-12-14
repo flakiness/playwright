@@ -58,3 +58,14 @@ test('should prefer the flakinessProject option over FLAKINESS_PROJECT', async (
   }, { flakinessProject: 'option-org/option-project' }, {}, { FLAKINESS_PROJECT: 'env-org/env-project' });
   expect(report.flakinessProject).toBe('option-org/option-project');
 });
+
+test('should take the commit from FLAKINESS_COMMIT_ID', async ({}, testInfo) => {
+  const commitId = '0123456789abcdef0123456789abcdef01234567';
+  const { report } = await generateFlakinessReport(testInfo, {
+    'example.spec.ts': `
+      import { test } from '@playwright/test';
+      test('should work', async () => {});
+    `,
+  }, {}, {}, { FLAKINESS_COMMIT_ID: commitId });
+  expect(report.commitId).toBe(commitId);
+});

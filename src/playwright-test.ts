@@ -131,12 +131,12 @@ export default class FlakinessReporter implements Reporter {
       const worktreeResult = GitWorktree.initialize(config.rootDir);
       if (!worktreeResult.ok)
         throw new Error(`failed to fetch commit info - is this a git repo? (${worktreeResult.error})`);
-      const { commitId, worktree } = worktreeResult;
+      const { worktree } = worktreeResult;
 
       // Build a report describing the current corpus: it provides the test
       // mappings that tie historic durations back to live TestCase objects.
       const { testMappings, projectToEnvNames } = await buildReport({
-        commitId,
+        commitId: (process.env.FLAKINESS_COMMIT_ID || worktreeResult.commitId) as FK.CommitId,
         worktree,
         config,
         rootSuite: suite,
@@ -254,7 +254,7 @@ export default class FlakinessReporter implements Reporter {
       err(`Report is NOT generated.`);
       return;
     }
-    const { commitId, worktree } = worktreeResult;
+    const { worktree } = worktreeResult;
 
     const {
       projects,
@@ -264,7 +264,7 @@ export default class FlakinessReporter implements Reporter {
       testMappings,
       projectToEnvNames,
     } = await buildReport({
-      commitId,
+      commitId: (process.env.FLAKINESS_COMMIT_ID || worktreeResult.commitId) as FK.CommitId,
       worktree,
       config: this._config,
       rootSuite: this._rootSuite,
