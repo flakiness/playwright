@@ -440,6 +440,7 @@ reporter: [
 The reporter respects the following environment variables:
 
 - **`FLAKINESS_PROJECT`**: Flakiness.io project identifier in `org/project` format (equivalent to `flakinessProject` option)
+- **`FLAKINESS_COMMIT_ID`**: Full SHA of the commit the report belongs to. Defaults to the current git commit. Set it when the checked-out commit is not the one under test, for example when a CI job makes a local commit before running the tests
 - **`FLAKINESS_ACCESS_TOKEN`**: Access token for Flakiness.io uploads (equivalent to `token` option)
 - **`FLAKINESS_ENDPOINT`**: Custom Flakiness.io endpoint URL (equivalent to `endpoint` option)
 - **`FLAKINESS_OUTPUT_DIR`**: Output directory for reports (equivalent to `outputFolder` option)
