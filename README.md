@@ -40,7 +40,7 @@ A custom Playwright test reporter that generates Flakiness Reports from your Pla
 
 - Node.js 20.17.0 or higher on the Node 20 line, or Node.js 22.9.0 or higher
 - Playwright 1.57.0 or higher (1.62.0 or higher for [balanced sharding](#balanced-sharding))
-- Node.js project with a git repository (for commit information)
+- A Git checkout or a full commit SHA supplied via `FLAKINESS_COMMIT_ID`
 - Valid Flakiness.io access token (for uploads)
 
 ## Installation
@@ -440,7 +440,7 @@ reporter: [
 The reporter respects the following environment variables:
 
 - **`FLAKINESS_PROJECT`**: Flakiness.io project identifier in `org/project` format (equivalent to `flakinessProject` option)
-- **`FLAKINESS_COMMIT_ID`**: Full SHA of the commit the report belongs to. Defaults to the current git commit. Set it when the checked-out commit is not the one under test, for example when a CI job makes a local commit before running the tests
+- **`FLAKINESS_COMMIT_ID`** supplies the full SHA of the commit under test. It overrides the checked-out commit and lets you run without Git or a checkout. When Git discovery fails, the reporter resolves paths relative to the working directory. In a container, run Playwright from the directory that corresponds to the repository root.
 - **`FLAKINESS_ACCESS_TOKEN`**: Access token for Flakiness.io uploads (equivalent to `token` option)
 - **`FLAKINESS_ENDPOINT`**: Custom Flakiness.io endpoint URL (equivalent to `endpoint` option)
 - **`FLAKINESS_OUTPUT_DIR`**: Output directory for reports (equivalent to `outputFolder` option)
