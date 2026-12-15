@@ -18,6 +18,30 @@ test('should generate perfect shards', async ({}, testInfo) => {
   expect(shards[1].totalWeight).toBe(30);
 });
 
+test('should balance shards and report with FLAKINESS_COMMIT_ID outside Git', async ({}, testInfo) => {
+  const commitId = '0123456789abcdef0123456789abcdef01234567';
+  const shards = await runBalancedShards(testInfo, {
+    'tests/example.spec.ts': `
+      import { test } from '@playwright/test';
+      test('w=10 alpha', () => {});
+      test('w=20 beta', () => {});
+    `,
+  }, 2, {}, { testDir: './tests', fullyParallel: true }, {
+    // Hide the fixture's checkout from Git in both the seed run and the shards.
+    GIT_DIR: 'missing-git-dir',
+    FLAKINESS_COMMIT_ID: commitId,
+  });
+  for (const { report, stdout } of shards) {
+    expect(stdout).toContain('duration hints: 2/2');
+    expect(stdout.match(/Git metadata unavailable/g)).toHaveLength(1);
+    expect(stdout).toMatch(/Resolving report paths relative to the working directory: (\/|[A-Za-z]:\\)/);
+    expect(report.commitId).toBe(commitId);
+    expect(report.configPath).toBe('playwright.config.ts');
+    expect(report.suites?.[0].location?.file).toBe('tests/example.spec.ts');
+    expect(report.sources?.[0].filePath).toBe('tests/example.spec.ts');
+  }
+});
+
 test('should generate perfect shards across independent projects', async ({}, testInfo) => {
   const shards = await runBalancedShards(testInfo, {
     'example.spec.ts': `

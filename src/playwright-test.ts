@@ -5,6 +5,7 @@ import {
   CPUUtilization,
   fetchTestDurations,
   GitWorktree,
+  type GitWorktreeInitResult,
   RAMUtilization,
   ReportUtils,
   showReport,
@@ -128,15 +129,15 @@ export default class FlakinessReporter implements Reporter {
     if (!balancing || !config.shard)
       return;
     try {
-      const worktreeResult = GitWorktree.initialize(config.rootDir);
+      const worktreeResult = resolveWorktree(config.rootDir);
       if (!worktreeResult.ok)
         throw new Error(`failed to fetch commit info - is this a git repo? (${worktreeResult.error})`);
-      const { worktree } = worktreeResult;
+      const { commitId, worktree } = worktreeResult;
 
       // Build a report describing the current corpus: it provides the test
       // mappings that tie historic durations back to live TestCase objects.
       const { testMappings, projectToEnvNames } = await buildReport({
-        commitId: (process.env.FLAKINESS_COMMIT_ID || worktreeResult.commitId) as FK.CommitId,
+        commitId,
         worktree,
         config,
         rootSuite: suite,
@@ -248,13 +249,15 @@ export default class FlakinessReporter implements Reporter {
     this._logShardOutcome();
     if (!this._config || !this._rootSuite)
       throw new Error('ERROR: failed to resolve config');
-    const worktreeResult = GitWorktree.initialize(this._config.rootDir);
+    const worktreeResult = resolveWorktree(this._config.rootDir);
     if (!worktreeResult.ok) {
       warn(`Failed to fetch commit info - is this a git repo? (${worktreeResult.error})`);
       err(`Report is NOT generated.`);
       return;
     }
-    const { worktree } = worktreeResult;
+    const { commitId, worktree } = worktreeResult;
+    if (worktreeResult.usedCwdFallback)
+      log(`Git metadata unavailable. Resolving report paths relative to the working directory: ${worktree.rootPath()}`);
 
     const {
       projects,
@@ -264,7 +267,7 @@ export default class FlakinessReporter implements Reporter {
       testMappings,
       projectToEnvNames,
     } = await buildReport({
-      commitId: (process.env.FLAKINESS_COMMIT_ID || worktreeResult.commitId) as FK.CommitId,
+      commitId,
       worktree,
       config: this._config,
       rootSuite: this._rootSuite,
@@ -376,6 +379,22 @@ export default class FlakinessReporter implements Reporter {
 async function workaroundNodeWindowsCrash() {
   if (process.platform === 'win32')
     await new Promise(x => setTimeout(x, 100));
+}
+
+function resolveWorktree(rootDir: string): GitWorktreeInitResult & { usedCwdFallback?: boolean } {
+  const result = GitWorktree.initialize(rootDir);
+  const commitId = process.env.FLAKINESS_COMMIT_ID;
+  if (!commitId)
+    return result;
+
+  // Keep repository-relative paths when Git is available. Without a checkout,
+  // use the working directory since Playwright's rootDir can be just testDir.
+  return {
+    ok: true,
+    worktree: result.ok ? result.worktree : new GitWorktree(process.cwd()),
+    usedCwdFallback: !result.ok,
+    commitId: commitId as FK.CommitId,
+  };
 }
 
 function envBool(name: string): boolean {
